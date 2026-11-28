@@ -8,13 +8,14 @@
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 
 <style>
-/* =======================
-   全局
-======================= */
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-               "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background: #f5f7fb;
   height: 100vh;
   display: flex;
@@ -23,9 +24,6 @@ body {
   line-height: 1.6;
 }
 
-/* =======================
-   主容器
-======================= */
 .container {
   width: 100%;
   max-width: 520px;
@@ -36,9 +34,6 @@ body {
   box-shadow: 0 10px 30px rgba(0,0,0,0.08);
 }
 
-/* =======================
-   标题 + 标签切换
-======================= */
 .header {
   padding: 14px;
   text-align: center;
@@ -47,6 +42,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .tab-switch {
@@ -62,7 +58,6 @@ body {
   background: #f3f4f6;
   cursor: pointer;
   font-size: 13px;
-  transition: all 0.2s;
 }
 
 .tab-btn.active {
@@ -71,19 +66,16 @@ body {
   font-weight: 600;
 }
 
-/* =======================
-   消息区
-======================= */
 #output {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 12px;
   background: #f9fafb;
+  display: flex;
+  flex-direction: column;
 }
 
-/* =======================
-   消息气泡
-======================= */
 .msg {
   padding: 12px;
   margin-bottom: 12px;
@@ -93,12 +85,15 @@ body {
   position: relative;
   word-break: break-word;
   overflow-wrap: anywhere;
+  width: fit-content;
+  max-width: 85%;
 }
 
 .msg-content {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-top: 12px;
 }
 
 .msg-content > * {
@@ -110,28 +105,36 @@ body {
   line-height: 1.65;
 }
 
-.msg-content h1,
-.msg-content h2,
 .msg-content h3 {
   margin: 6px 0 2px;
   font-weight: 600;
-  line-height: 1.3;
 }
 
-.msg-content ul,
-.msg-content ol {
+.msg-content ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 20px;
 }
 
 .msg-content li {
   margin: 4px 0;
-  line-height: 1.55;
 }
 
-/* =======================
-   输入区
-======================= */
+.msg-content img {
+  display: block;
+  max-width: 100%;
+  max-height: 380px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+
+.image-caption {
+  font-size: 12px;
+  color: #777;
+}
+
 .input-area {
   padding: 10px;
   border-top: 1px solid #eee;
@@ -139,6 +142,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 textarea {
@@ -161,6 +165,11 @@ button {
   font-size: 14px;
 }
 
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .send {
   background: #4f8cff;
   color: white;
@@ -171,9 +180,9 @@ button {
   color: white;
 }
 
-.copy-format {
-  background: #f59e0b;
-  color: white;
+.upload {
+  background: #f3f4f6;
+  color: #333;
 }
 
 .status {
@@ -182,33 +191,81 @@ button {
   color: #666;
 }
 
-/* =======================
-   操作按钮
-======================= */
 .msg-actions {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   display: flex;
   gap: 4px;
-  opacity: 0.85;
-  transition: opacity 0.18s ease;
-  pointer-events: auto;
+  z-index: 2;
 }
 
 .msg-btn {
   font-size: 11px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  padding: 2px 6px;
+  border: 1px solid rgba(0,0,0,0.06);
+  padding: 3px 7px;
   border-radius: 7px;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255,255,255,0.92);
   color: #444;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-  transition: background 0.15s ease, opacity 0.15s ease;
 }
+
+.image-preview {
+  display: none;
+  position: relative;
+  padding: 8px;
+  background: #f3f4f6;
+  border-radius: 10px;
+}
+
+.image-preview img {
+  max-width: 100%;
+  max-height: 150px;
+  border-radius: 8px;
+}
+
+.remove-preview {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: #ef4444;
+  color: white;
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+}
+
+.image-viewer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.90);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+
+.image-viewer img {
+  max-width: 100%;
+  max-height: 90vh;
+  object-fit: contain;
+}
+
+.viewer-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: white;
+  color: black;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+}
+
 </style>
 </head>
 
@@ -219,10 +276,19 @@ button {
   <!-- 顶部 -->
   <div class="header">
     📋 Pastebox Chat
+
     <div class="tab-switch">
-      <!-- ⭐ 改成实际表名 data / data2 -->
-      <button class="tab-btn active" onclick="switchTable('data', this)">Youtube UK</button>
-      <button class="tab-btn" onclick="switchTable('data2', this)">Youtube LLC</button>
+
+      <button class="tab-btn active"
+        onclick="switchTable('data', this)">
+        Youtube UK
+      </button>
+
+      <button class="tab-btn"
+        onclick="switchTable('data2', this)">
+        Youtube LLC
+      </button>
+
     </div>
   </div>
 
@@ -231,238 +297,955 @@ button {
 
   <!-- 输入区 -->
   <div class="input-area">
-    <textarea id="input" placeholder="输入内容..."></textarea>
-    <button class="send" onclick="send()">发送</button>
-    <button class="copy" onclick="copyText()">复制</button>
-    <div class="status" id="status">初始化中...</div>
+
+    <textarea
+      id="input"
+      placeholder="输入内容..."
+    ></textarea>
+
+    <!-- 图片预览 -->
+    <div class="image-preview" id="imagePreview">
+
+      <img id="previewImage" alt="图片预览">
+
+      <button class="remove-preview"
+        onclick="removeImage()">×</button>
+
+    </div>
+
+    <!-- 图片选择 -->
+    <input
+      type="file"
+      id="imageInput"
+      accept="image/jpeg,image/png,image/webp,image/gif"
+      hidden
+      onchange="previewSelectedImage(event)"
+    >
+
+    <button class="upload"
+      onclick="document.getElementById('imageInput').click()">
+      📷 选择图片
+    </button>
+
+    <!-- 发送 -->
+    <button class="send" id="sendBtn"
+      onclick="send()">
+      发送
+    </button>
+
+    <!-- 复制 -->
+    <button class="copy"
+      onclick="copyText()">
+      复制最新文字
+    </button>
+
+    <div class="status" id="status">
+      初始化中...
+    </div>
+
   </div>
 
-</div> 
+</div>
+
+<!-- 图片放大查看 -->
+<div class="image-viewer"
+  id="imageViewer"
+  onclick="closeImageViewer()">
+
+  <button class="viewer-close"
+    onclick="closeImageViewer()">×</button>
+
+  <img id="viewerImage" alt="放大图片">
 
 </div>
 
 <script>
 
-let supabaseClient = null
-let latestText = ""
-let msgIndex = 0
-let currentTable = "data" // 默认表格
+// =====================================
+// 1. Supabase 配置
+// =====================================
 
-// =======================
-// 队列系统
-// =======================
-let queue = []
-let running = false
+const SUPABASE_URL =
+  "https://qpzelzelhyqlnhthibbp.supabase.co";
 
-// =======================
-// AI控制
-// =======================
-let isFirstAIInTurn = true
+// 请替换为你原来的完整 anon public key
+const SUPABASE_KEY =
+  "在这里填写你原来的完整ANON_PUBLIC_KEY";
 
-// =======================
-// Markdown解析
-// =======================
+const BUCKET = "chat-images";
+
+// 新版图片消息标记
+const IMAGE_PREFIX = "__PASTEBOX_V2__:";
+
+let supabaseClient = null;
+
+let latestText = "";
+
+let msgIndex = 0;
+
+let currentTable = "data";
+
+let selectedFile = null;
+
+let queue = [];
+
+let running = false;
+
+let channel = null;
+
+let tableRequestId = 0;
+
+
+// =====================================
+// 2. 状态
+// =====================================
+
+function setStatus(message) {
+  document.getElementById("status").innerText = message;
+}
+
+
+// =====================================
+// 3. HTML 安全处理
+// =====================================
+
+function escapeHTML(text) {
+
+  return String(text).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+
+}
+
+
+// =====================================
+// 4. Markdown 解析
+// =====================================
+
 function parseMarkdown(text) {
-  const lines = text.split("\n")
-  const result = []
-  let listBuffer = []
+
+  const lines = String(text).split("\n");
+
+  const result = [];
+
+  let listBuffer = [];
 
   function flushList() {
+
     if (listBuffer.length) {
+
       result.push(
-        `<ul>${listBuffer.map(i => `<li>${i}</li>`).join("")}</ul>`
-      )
-      listBuffer = []
+        `<ul>${listBuffer.map(item =>
+          `<li>${escapeHTML(item)}</li>`
+        ).join("")}</ul>`
+      );
+
+      listBuffer = [];
+
     }
+
   }
 
   for (let line of lines) {
-    let l = line.trim()
-    if (!l) continue
+
+    let l = line.trim();
+
+    if (!l) continue;
 
     if (l.startsWith("* ")) {
-      listBuffer.push(l.replace("* ", ""))
-      continue
+
+      listBuffer.push(l.slice(2));
+
+      continue;
+
     }
 
-    flushList()
+    flushList();
 
     if (l.startsWith("## ")) {
-      result.push(`<h3>${l.replace("##", "").trim()}</h3>`)
+
+      result.push(
+        `<h3>${escapeHTML(l.slice(3))}</h3>`
+      );
+
     } else {
-      result.push(`<p>${l}</p>`)
+
+      result.push(
+        `<p>${escapeHTML(l)}</p>`
+      );
+
     }
+
   }
 
-  flushList()
-  return result.join("")
+  flushList();
+
+  return result.join("");
+
 }
 
-// =======================
-// Flow结构（AI专用）
-// =======================
-function buildFlow(text, isAI = true) {
-  if (!isAI) return [text]
-  isFirstAIInTurn = false
-  return [text]
+
+// =====================================
+// 5. 新旧消息兼容
+// =====================================
+
+function decodeMessage(text) {
+
+  if (!String(text).startsWith(IMAGE_PREFIX)) {
+
+    // 原来的普通文字消息
+    return {
+      version: 1,
+      text: String(text),
+      image: null
+    };
+
+  }
+
+  try {
+
+    const data = JSON.parse(
+      String(text).slice(IMAGE_PREFIX.length)
+    );
+
+    return {
+      version: 2,
+      text: data.text || "",
+      image: data.image || null
+    };
+
+  } catch (error) {
+
+    return {
+      version: 1,
+      text: String(text),
+      image: null
+    };
+
+  }
+
 }
 
-// =======================
-// 单条Flow执行（去掉打字效果）
-// =======================
-async function playSingleFlow(text, id, table, isAI = true) {
-  const div = document.createElement("div")
-  div.className = "msg"
 
-  const isEven = (msgIndex % 2 === 0)
-  div.style.background = isEven ? "#f3f4f6" : "#ffffff"
-  div.style.alignSelf = isEven ? "flex-end" : "flex-start"
-  div.style.maxWidth = "75%"
-  div.style.marginLeft = isEven ? "auto" : "0"
-  div.style.marginRight = isEven ? "0" : "auto"
-  msgIndex++
+// =====================================
+// 6. 图片 URL 检查
+// =====================================
 
-  const content = document.createElement("div")
-  content.className = "msg-content"
-  content.innerHTML = parseMarkdown(text) // ✅ 直接显示文本
-  div.appendChild(content)
+function validateImageUrl(url) {
 
-  const output = document.getElementById("output")
-  output.appendChild(div)
-  output.scrollTop = output.scrollHeight
+  try {
 
+    const parsed = new URL(url);
+
+    if (
+      parsed.protocol === "https:" ||
+      parsed.protocol === "http:"
+    ) {
+      return parsed.href;
+    }
+
+  } catch (error) {}
+
+  return null;
+
+}
+
+
+// =====================================
+// 7. 图片预览
+// =====================================
+
+function previewSelectedImage(event) {
+
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+
+    alert("只支持 JPG、PNG、WEBP、GIF 图片");
+
+    event.target.value = "";
+
+    return;
+
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+
+    alert("图片不能超过 5MB");
+
+    event.target.value = "";
+
+    return;
+
+  }
+
+  selectedFile = file;
+
+  const previewURL = URL.createObjectURL(file);
+
+  document.getElementById("previewImage").src =
+    previewURL;
+
+  document.getElementById("imagePreview").style.display =
+    "block";
+
+}
+
+
+function removeImage() {
+
+  selectedFile = null;
+
+  const preview = document.getElementById("previewImage");
+
+  if (preview.src.startsWith("blob:")) {
+
+    URL.revokeObjectURL(preview.src);
+
+  }
+
+  preview.src = "";
+
+  document.getElementById("imagePreview").style.display =
+    "none";
+
+  document.getElementById("imageInput").value = "";
+
+}
+
+
+// =====================================
+// 8. 图片上传到 Supabase Storage
+// =====================================
+
+async function uploadImage(file) {
+
+  const extension = {
+
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif"
+
+  }[file.type];
+
+  if (!extension) {
+
+    throw new Error("不支持的图片格式");
+
+  }
+
+  const fileName =
+    `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+  const { data, error } = await supabaseClient
+    .storage
+    .from(BUCKET)
+    .upload(fileName, file, {
+
+      contentType: file.type,
+
+      cacheControl: "3600",
+
+      upsert: false
+
+    });
+
+  if (error) throw error;
+
+  const { data: urlData } = supabaseClient
+    .storage
+    .from(BUCKET)
+    .getPublicUrl(data.path);
+
+  return urlData.publicUrl;
+
+}
+
+
+// =====================================
+// 9. 图片放大
+// =====================================
+
+function openImageViewer(url) {
+
+  document.getElementById("viewerImage").src = url;
+
+  document.getElementById("imageViewer").style.display =
+    "flex";
+
+}
+
+
+function closeImageViewer() {
+
+  document.getElementById("imageViewer").style.display =
+    "none";
+
+  document.getElementById("viewerImage").src = "";
+
+}
+
+
+// =====================================
+// 10. 显示消息
+// =====================================
+
+async function playSingleFlow(text, id, table) {
+
+  const message = decodeMessage(text);
+
+  const div = document.createElement("div");
+
+  div.className = "msg";
+
+  const isEven = (msgIndex % 2 === 0);
+
+  div.style.background =
+    isEven ? "#f3f4f6" : "#ffffff";
+
+  div.style.alignSelf =
+    isEven ? "flex-end" : "flex-start";
+
+  div.style.marginLeft =
+    isEven ? "auto" : "0";
+
+  div.style.marginRight =
+    isEven ? "0" : "auto";
+
+  msgIndex++;
+
+  const content = document.createElement("div");
+
+  content.className = "msg-content";
+
+  // -------------------------------
+  // 文字内容
+  // -------------------------------
+
+  if (message.text) {
+
+    const textDiv = document.createElement("div");
+
+    textDiv.innerHTML = parseMarkdown(message.text);
+
+    content.appendChild(textDiv);
+
+  }
+
+  // -------------------------------
+  // 图片内容
+  // -------------------------------
+
+  if (message.image) {
+
+    const safeUrl = validateImageUrl(message.image);
+
+    if (safeUrl) {
+
+      const img = document.createElement("img");
+
+      img.src = safeUrl;
+
+      img.alt = "聊天图片";
+
+      img.loading = "lazy";
+
+      img.onclick = () => openImageViewer(safeUrl);
+
+      img.onerror = () => {
+
+        img.alt = "图片加载失败";
+
+      };
+
+      content.appendChild(img);
+
+      const caption = document.createElement("div");
+
+      caption.className = "image-caption";
+
+      caption.innerText = "📷 图片";
+
+      content.appendChild(caption);
+
+    }
+
+  }
+
+  div.appendChild(content);
+
+  // -------------------------------
   // 操作按钮
-  const actions = document.createElement("div")
-  actions.className = "msg-actions"
+  // -------------------------------
 
-  const copyBtn = document.createElement("button")
-  copyBtn.className = "msg-btn"
-  copyBtn.innerText = "复制"
-  copyBtn.onclick = () => navigator.clipboard.writeText(text)
+  const actions = document.createElement("div");
 
-  const delBtn = document.createElement("button")
-  delBtn.className = "msg-btn"
-  delBtn.innerText = "删除"
+  actions.className = "msg-actions";
+
+  const copyBtn = document.createElement("button");
+
+  copyBtn.className = "msg-btn";
+
+  copyBtn.innerText = "复制";
+
+  copyBtn.onclick = async () => {
+
+    const copyValue = [
+      message.text,
+      message.image
+    ].filter(Boolean).join("\n");
+
+    try {
+
+      await navigator.clipboard.writeText(copyValue);
+
+      setStatus("复制成功 ✔");
+
+    } catch (error) {
+
+      setStatus("复制失败");
+
+    }
+
+  };
+
+  const delBtn = document.createElement("button");
+
+  delBtn.className = "msg-btn";
+
+  delBtn.innerText = "删除";
+
   delBtn.onclick = async () => {
+
+    if (!confirm("确定删除这条消息吗？")) return;
+
     const { error } = await supabaseClient
       .from(table)
       .delete()
-      .eq('id', id)
-    if (!error) div.remove()
-  }
+      .eq("id", id);
 
-  actions.appendChild(copyBtn)
-  actions.appendChild(delBtn)
-  div.appendChild(actions)
+    if (!error) {
+
+      div.remove();
+
+    } else {
+
+      alert("删除失败：" + error.message);
+
+    }
+
+  };
+
+  actions.appendChild(copyBtn);
+
+  actions.appendChild(delBtn);
+
+  div.appendChild(actions);
+
+  const output = document.getElementById("output");
+
+  output.appendChild(div);
+
+  output.scrollTop = output.scrollHeight;
+
 }
 
-// =======================
-// 队列
-// =======================
+
+// =====================================
+// 11. 消息队列
+// =====================================
+
 async function runQueue() {
-  if (running) return
-  running = true
-  while (queue.length > 0) {
-    const item = queue.shift()
-    await playSingleFlow(item.text, item.id, item.table, item.isAI)
+
+  if (running) return;
+
+  running = true;
+
+  try {
+
+    while (queue.length > 0) {
+
+      const item = queue.shift();
+
+      // 忽略其他页面的消息
+      if (item.table !== currentTable) continue;
+
+      await playSingleFlow(
+        item.text,
+        item.id,
+        item.table
+      );
+
+    }
+
+  } finally {
+
+    running = false;
+
+    if (queue.length > 0) {
+
+      runQueue();
+
+    }
+
   }
-  running = false
+
 }
 
-// =======================
-// 入队
-// =======================
-function enqueue(text, id, table, isAI = true) {
-  queue.push({ text, id, table, isAI })
-  runQueue()
+
+function enqueue(text, id, table) {
+
+  queue.push({
+
+    text,
+    id,
+    table
+
+  });
+
+  runQueue();
+
 }
 
-// =======================
-// Supabase初始化
-// =======================
+
+// =====================================
+// 12. 加载当前数据库
+// =====================================
+
+async function loadTable(tableName) {
+
+  const requestId = ++tableRequestId;
+
+  // 清除旧消息和旧队列
+  document.getElementById("output").innerHTML = "";
+
+  msgIndex = 0;
+
+  queue = [];
+
+  const { data, error } = await supabaseClient
+    .from(tableName)
+    .select("*")
+    .order("id", { ascending: true });
+
+  // 防止快速切换页面时旧请求覆盖新页面
+  if (requestId !== tableRequestId) return;
+
+  if (error) {
+
+    setStatus("读取失败：" + error.message);
+
+    return;
+
+  }
+
+  if (data) {
+
+    data.forEach(item => {
+
+      enqueue(
+        item.text,
+        item.id,
+        tableName
+      );
+
+    });
+
+  }
+
+}
+
+
+// =====================================
+// 13. 初始化 Supabase
+// =====================================
+
 document.addEventListener("DOMContentLoaded", async () => {
-  const URL = "https://qpzelzelhyqlnhthibbp.supabase.co"
-  const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwemVsemVsaHlxbG5odGhpYmJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzMjkzNDcsImV4cCI6MjA5MzkwNTM0N30.maF1VUS-ogw17jB6h7HbEpU2-gzgdrx-fY4zNd0Apqc" // 🔒 建议用环境变量或 .env 隐藏
 
-  supabaseClient = window.supabase.createClient(URL, KEY)
+  try {
 
-  const status = document.getElementById("status")
-  status.innerText = "连接中..."
+    if (!window.supabase) {
 
-  // 初始拉取当前表格数据
-  const { data, error } = await supabaseClient
-    .from(currentTable)
-    .select('*')
-    .order('id', { ascending: true })
+      throw new Error("Supabase SDK 加载失败");
 
-  if (!error && data) {
-    data.forEach(item => enqueue(item.text, item.id, currentTable, true))
+    }
+
+    if (
+      !SUPABASE_KEY ||
+      SUPABASE_KEY.includes("在这里填写")
+    ) {
+
+      throw new Error("请先填写 Supabase Anon Public Key");
+
+    }
+
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    setStatus("连接中...");
+
+    await loadTable(currentTable);
+
+    // 实时监听两个表
+    channel = supabaseClient
+      .channel("pastebox-sync-global")
+
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "data"
+        },
+        payload => {
+
+          if (currentTable === "data") {
+
+            enqueue(
+              payload.new.text,
+              payload.new.id,
+              "data"
+            );
+
+          }
+
+          setStatus("已同步 ✔");
+
+        }
+      )
+
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "data2"
+        },
+        payload => {
+
+          if (currentTable === "data2") {
+
+            enqueue(
+              payload.new.text,
+              payload.new.id,
+              "data2"
+            );
+
+          }
+
+          setStatus("已同步 ✔");
+
+        }
+      );
+
+    await channel.subscribe(state => {
+
+      setStatus(
+        state === "SUBSCRIBED"
+          ? "已连接 ✔"
+          : "连接中..."
+      );
+
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+    setStatus("初始化失败：" + error.message);
+
   }
 
-  // 全局订阅支持 data / data2
-  const channel = supabaseClient
-    .channel('pastebox-sync-global')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'data' }, payload => {
-      if (currentTable === 'data') enqueue(payload.new.text, payload.new.id, 'data', true)
-      status.innerText = "已同步 ✔"
-    })
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'data2' }, payload => {
-      if (currentTable === 'data2') enqueue(payload.new.text, payload.new.id, 'data2', true)
-      status.innerText = "已同步 ✔"
-    })
+});
 
-  await channel.subscribe(state => {
-    status.innerText = state === "SUBSCRIBED" ? "已连接 ✔" : "连接中..."
-  })
-})
 
-// =======================
-// 发送消息
-// =======================
+// =====================================
+// 14. 发送文字和图片
+// =====================================
+
 async function send() {
-  if (!supabaseClient) return
-  const input = document.getElementById("input")
-  const text = input.value
-  if (!text.trim()) return
-  isFirstAIInTurn = true
-  await supabaseClient
-    .from(currentTable)
-    .insert([{ text }])
-  input.value = ""
-}
 
-// =======================
-// 复制文本
-// =======================
-function copyText() {
-  if (!latestText) return
-  navigator.clipboard.writeText(latestText)
-}
+  if (!supabaseClient) return;
 
-// =======================
-// 切换表格 Page1 / Page2
-// =======================
-async function switchTable(tableName, btnEl) {
-  currentTable = tableName
+  const input = document.getElementById("input");
 
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'))
-  btnEl.classList.add('active')
+  const text = input.value.trim();
 
-  // 清空消息区和计数
-  document.getElementById('output').innerHTML = ''
-  msgIndex = 0
-  queue = []
+  const file = selectedFile;
 
-  // 拉取对应表格数据
-  const { data, error } = await supabaseClient
-    .from(currentTable)
-    .select('*')
-    .order('id', { ascending: true })
+  // 两者都为空，不发送
+  if (!text && !file) return;
 
-  if (!error && data) {
-    data.forEach(item => enqueue(item.text, item.id, currentTable, true))
+  const sendBtn = document.getElementById("sendBtn");
+
+  sendBtn.disabled = true;
+
+  try {
+
+    let imageUrl = null;
+
+    // -------------------------------
+    // 先上传图片
+    // -------------------------------
+
+    if (file) {
+
+      setStatus("图片上传中...");
+
+      imageUrl = await uploadImage(file);
+
+    }
+
+    // -------------------------------
+    // 构建消息
+    // -------------------------------
+
+    let messageText;
+
+    if (file) {
+
+      // 新版结构：文字 + 图片
+      const messageData = {
+
+        text: text,
+
+        image: imageUrl
+
+      };
+
+      messageText =
+        IMAGE_PREFIX + JSON.stringify(messageData);
+
+    } else {
+
+      // 普通文字继续使用原来的格式
+      messageText = text;
+
+    }
+
+    // -------------------------------
+    // 保存到当前数据库表
+    // -------------------------------
+
+    setStatus("发送中...");
+
+    const { error } = await supabaseClient
+      .from(currentTable)
+      .insert([
+        {
+          text: messageText
+        }
+      ]);
+
+    if (error) throw error;
+
+    // -------------------------------
+    // 发送成功
+    // -------------------------------
+
+    latestText = text;
+
+    input.value = "";
+
+    if (file) {
+
+      removeImage();
+
+    }
+
+    setStatus("发送成功 ✔");
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert("发送失败：" + error.message);
+
+    setStatus("发送失败");
+
+  } finally {
+
+    sendBtn.disabled = false;
+
   }
-} 
-</script> 
-</body> 
-</html>      
+
+}
+
+
+// =====================================
+// 15. 复制最新文字
+// =====================================
+
+async function copyText() {
+
+  if (!latestText) {
+
+    setStatus("没有可复制的文字");
+
+    return;
+
+  }
+
+  try {
+
+    await navigator.clipboard.writeText(latestText);
+
+    setStatus("复制成功 ✔");
+
+  } catch (error) {
+
+    setStatus("复制失败");
+
+  }
+
+}
+
+
+// =====================================
+// 16. 切换 UK / LLC
+// =====================================
+
+async function switchTable(tableName, btnEl) {
+
+  if (!supabaseClient) return;
+
+  currentTable = tableName;
+
+  document.querySelectorAll(".tab-btn")
+    .forEach(btn => btn.classList.remove("active"));
+
+  btnEl.classList.add("active");
+
+  await loadTable(tableName);
+
+}
+
+
+
+
+
+
+
+
+</script>
+
+
+
+</body>
+</html>
